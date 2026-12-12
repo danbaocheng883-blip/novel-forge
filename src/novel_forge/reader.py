@@ -115,6 +115,52 @@ def chunk_text(text: str, size: int = 9000, overlap: int = 600) -> list[str]:
     return chunks
 
 
+def strip_boilerplate(text: str) -> str:
+    """去掉网络小说开头常见的广告/QQ群/更新提示等噪声行。"""
+    lines = clean_text(text).split("\n")
+    noise = re.compile(
+        r"最新网址|请记住|本书|小说群|QQ群|群号|加群|资源来自|每日更新|txt下载|"
+        r"手机阅读|请收藏|网址|论坛|整理|盗版|作者：|iebs|www\.|\.com|\.cc|"
+        r"欢迎加入|看群简介|免费找书|中转群|一群|二群|三群"
+    )
+    # 只清理开头连续噪声，遇到正文（含章节标题或引号对话）即停
+    start = 0
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if not s:
+            continue
+        if noise.search(s):
+            start = i + 1
+            continue
+        # 章节标题或明显正文 → 正文开始
+        if re.match(r"第[\d零一二三四五六七八九十百千]{1,8}[章节回卷部篇]", s) or len(s) >= 12:
+            break
+        start = i + 1
+    body = "\n".join(lines[start:]).strip()
+    return body if len(body) > 200 else clean_text(text)
+
+
+def sample_for_learning(text: str, max_chars: int = 60000) -> str:
+    """超长文本均匀采样：开头/中段/后段各取样，保留全貌，避免逐字全量死跑。"""
+    if len(text) <= max_chars:
+        return text
+    lines = [ln for ln in text.split("\n") if ln.strip()]
+    if len(lines) < 3:
+        return text[:max_chars]
+    per = max(1, max_chars // 3)
+    # 三段：开头、约 1/2、接近结尾（留一点给结局）
+    picks: list[str] = []
+    for frac in (0.0, 0.45, 0.85):
+        idx = int(len(lines) * frac)
+        buf = ""
+        for line in lines[idx:]:
+            if len(buf) + len(line) > per and buf:
+                break
+            buf += line + "\n"
+        picks.append(buf.strip())
+    return "\n\n……\n\n".join(picks)[:max_chars]
+
+
 def detect_text_type(text: str) -> str:
     """离线启发式识别文本类型，用于选择理解策略。不调用模型。"""
     sample = clean_text(text)[:12000]

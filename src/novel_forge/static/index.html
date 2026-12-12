@@ -92,6 +92,7 @@
         <div id="learn-note-wrap" style="display:none;margin-top:14px">
           <label>最近一次学习札记（AI 读懂了什么）</label>
           <pre id="learn-note" style="white-space:pre-wrap;font-size:13px;max-height:260px;overflow:auto"></pre>
+          <button class="btn" id="go-create" style="margin-top:10px">✍️ 用学到的风格去创作</button>
         </div>
       </div>
     </div>
@@ -191,8 +192,11 @@ async function loadBooks(){try{const bs=await api('/api/books');$('book-list').i
   <div class="actions"><button class="btn small" onclick="learnBook(${b.id})">学习并提取素材</button>
   <button class="btn small secondary" onclick="useBook(${b.id},'${esc(b.title)}')">用于创作</button>
   <button class="btn small secondary danger" onclick="delBook(${b.id})">删除</button></div></div>`).join(''):'<div class="empty">还没有资料。导入小说、文章或任意文本，点「学习」即可沉淀素材。</div>';}catch(e){toast(e.message)}}
+let lastLearned={id:null,title:''};
 function useBook(id,title){$('o-book').value=id;$('c-book').value=id;toast('已把《'+title+'》设为素材来源');}
-async function learnBook(id){try{busy(true,'正在阅读理解并沉淀素材，首次加载模型约需 2 秒…');const r=await api('/api/learn',{book_id:id,max_chunks:$('learn-max').value?Number($('learn-max').value):null});if(r.overview){$('learn-note').textContent='【识别类型】'+(r.text_type||'通用')+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}toast(`学完：${r.text_type||'通用'} · 阅读 ${r.chunks} 段 · 新增 ${r.materials_added} 条素材`);await loadStatus();await loadBooks();}catch(e){toast(e.message)}finally{busy(false)}}
+function goCreate(){if(!lastLearned.id){toast('请先学习一份文本');return;}$('o-book').value=lastLearned.id;$('c-book').value=lastLearned.id;if(!$('o-title').value)$('o-title').value=lastLearned.title+'-新作';if(!$('c-title').value)$('c-title').value=lastLearned.title+'-新作';document.querySelector('.tab[data-page="create"]').click();toast('已带上刚学到的素材，写点什么吧');}
+$('go-create').onclick=goCreate;
+async function learnBook(id){try{busy(true,'正在阅读理解并沉淀素材，首次加载模型约需 2 秒…');const r=await api('/api/learn',{book_id:id,max_chunks:$('learn-max').value?Number($('learn-max').value):null});lastLearned={id:id,title:document.querySelector('#book-list .item .title')?.textContent?.replace(/[《》]/g,'')||'作品'};if(r.overview){$('learn-note').textContent='【识别类型】'+(r.text_type||'通用')+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}toast(`学完：${r.text_type||'通用'} · 阅读 ${r.chunks} 段 · 新增 ${r.materials_added} 条素材`);await loadStatus();await loadBooks();}catch(e){toast(e.message)}finally{busy(false)}}
 async function delBook(id){if(!confirm('删除这本书及其提取的素材？此操作不可撤销。'))return;try{await api('/api/books/delete',{book_id:id});toast('已删除');loadBooks();loadStatus()}catch(e){toast(e.message)}}
 async function importBook(body){try{busy(true,'正在导入…');const r=await api('/api/books/import',body);toast(`已导入《${r.title}》 ${r.chars} 字`);$('bk-title').value='';$('bk-path').value='';$('bk-text').value='';loadBooks();loadStatus()}catch(e){toast(e.message)}finally{busy(false)}}
 $('bk-import').onclick=()=>importBook({title:$('bk-title').value,file_path:$('bk-path').value});
@@ -204,7 +208,9 @@ async function readPasted(){
   try{
     busy(true,'正在自动阅读，首次加载模型约需 2 秒…');
     const r=await api('/api/read',{title:$('bk-title').value,text:text,max_chunks:$('learn-max').value?Number($('learn-max').value):null});
-    if(r.overview){$('learn-note').textContent='《'+r.title+'》 · '+(r.text_type||'通用')+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}
+    lastLearned={id:r.book_id,title:r.title};
+    const sampled=r.sampled?`\n（原文 ${r.source_chars} 字，均匀采样 ${r.learned_chars} 字学习）`:'';
+    if(r.overview){$('learn-note').textContent='《'+r.title+'》 · '+(r.text_type||'通用')+sampled+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}
     toast(`读完：${r.text_type||'通用'} · 阅读 ${r.chunks} 段 · 新增 ${r.materials_added} 条素材`);
     $('bk-title').value='';$('bk-text').value='';
     await loadStatus();await loadBooks();

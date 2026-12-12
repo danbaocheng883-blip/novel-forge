@@ -4,7 +4,7 @@ from pathlib import Path
 
 from novel_forge.config import Config
 from novel_forge.mining import heuristic_materials, parse_material_lines, strip_thinking
-from novel_forge.reader import chunk_text, clean_text, detect_text_type, style_fingerprint
+from novel_forge.reader import chunk_text, clean_text, detect_text_type, sample_for_learning, strip_boilerplate, style_fingerprint
 from novel_forge.retrieval import retrieve_materials
 from novel_forge.store import Store
 
@@ -64,6 +64,19 @@ class CoreTests(unittest.TestCase):
         article = '首先，我们认为阅读能力的核心是理解。其次，研究表明这个方法有效。因此，总之，观点是需要论证的。然而很多人忽视了这一点。综上，可见阅读很重要。' * 6
         self.assertEqual(detect_text_type(novel), "叙事（小说/故事）")
         self.assertEqual(detect_text_type(article), "论说（文章/观点）")
+
+    def test_strip_boilerplate(self):
+        raw = "请加QQ群12345\n每日更新来自某群\n资源来自于网络\n第1章 初入江湖\n" + "他推开山门，眼前是一片云海。" * 20
+        body = strip_boilerplate(raw)
+        self.assertIn("第1章", body)
+        self.assertNotIn("QQ群", body)
+
+    def test_sample_for_learning(self):
+        text = "\n".join(f"第{i}段：故事内容" for i in range(1000))
+        sampled = sample_for_learning(text, max_chars=3000)
+        self.assertLessEqual(len(sampled), 3000)
+        self.assertIn("第0段", sampled)
+        self.assertIn("第8", sampled)  # 中段/后段也采到
 
     def test_parse_general_material_kinds(self):
         raw = """观点\t真正的能力是可迁移的，不是死记硬背｜学习,成长

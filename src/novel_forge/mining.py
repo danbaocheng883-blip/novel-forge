@@ -14,7 +14,7 @@ from .prompts import (
     STYLE_TEMPLATE,
     SUMMARY_TEMPLATE,
 )
-from .reader import chunk_text, detect_text_type, style_fingerprint
+from .reader import chunk_text, detect_text_type, sample_for_learning, strip_boilerplate, style_fingerprint
 from .store import Store
 
 
@@ -125,15 +125,21 @@ class NovelMiner:
         book = self.store.get_book(book_id)
         if not book:
             raise ValueError(f"书籍 {book_id} 不存在")
-        full_text = book["content"]
+        raw_text = book["content"]
+        # 学习用文本：先去广告，超长再均匀采样（原文仍完整保存在书库）
+        full_text = strip_boilerplate(raw_text)
+        sampled = sample_for_learning(full_text)
+        was_sampled = len(sampled) < len(full_text)
         text_type = detect_text_type(full_text)
-        chunks = chunk_text(full_text, self.config.chunk_size, self.config.chunk_overlap)
+        chunks = chunk_text(sampled, self.config.chunk_size, self.config.chunk_overlap)
         if max_chunks:
             chunks = chunks[:max_chunks]
         total = len(chunks)
         added = 0
         used_backend = "heuristic"
         warnings: list[str] = []
+        if was_sampled:
+            warnings.append(f"原文 {len(full_text)} 字，已均匀采样 {len(sampled)} 字用于学习")
         fp = style_fingerprint(full_text)
         kinds_str = " / ".join(KINDS)
 
@@ -197,7 +203,7 @@ class NovelMiner:
                 source=f"book:{book_id}:overview",
             )
             added += 1
-        if warnings:
+        if len(warnings) > 5:
             warnings = warnings[:5] + [f"另有 {len(warnings) - 5} 条同类提示"]
         return {
             "book_id": book_id,
@@ -207,6 +213,9 @@ class NovelMiner:
             "text_type": text_type,
             "overview": overview,
             "style": fp,
+            "source_chars": len(raw_text),
+            "learned_chars": len(sampled),
+            "sampled": was_sampled,
             "warnings": warnings,
         }
 
