@@ -12,3 +12,4 @@ venv/
 build/
 dist/
 *.app/
+.github/workflows/test.yml
