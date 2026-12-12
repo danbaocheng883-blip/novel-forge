@@ -52,6 +52,11 @@
   #toast.show{opacity:1}
   .hint{font-size:12px;color:var(--muted);margin-top:8px}
   .danger{color:#a5483e}
+  .drop-zone{border:2px dashed #d9c9b5;border-radius:14px;padding:16px 14px;text-align:center;background:#fffaf3;transition:.18s;cursor:pointer}
+  .drop-zone:hover,.drop-zone.over{border-color:var(--accent2);background:#f8ecdd}
+  .dz-icon{font-size:28px;line-height:1.2}
+  .dz-main{font-size:13px;font-weight:600;color:var(--accent);margin-top:6px}
+  .dz-sub{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -72,17 +77,31 @@
   <section class="page on" id="page-books">
     <div class="grid">
       <div class="card">
-        <h2>导入小说</h2>
-        <label>书名</label><input id="bk-title" placeholder="留空则取文件名">
-        <label>本机文件路径（txt / md / epub）</label><input id="bk-path" placeholder="/Users/.../小说.txt">
-        <button class="btn" id="bk-import">导入文件</button>
-        <label>或直接粘贴文本（粘贴即自动阅读）</label>
+        <h2>给它文件，它自己读</h2>
+        <div class="drop-zone" id="drop-zone">
+          <div class="dz-icon">📂</div>
+          <div class="dz-main">把 .txt / .md / .epub 文件拖进来，或按 ⌘V 粘贴文件</div>
+          <div class="dz-sub">在访达里复制文件（⌘C），回到这里按 ⌘V 即可；<br>也可以点下面按钮选文件。读到就自动开始阅读学习。</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+            <button class="btn small" id="paste-file">📋 粘贴已复制的文件</button>
+            <button class="btn secondary small" id="pick-file">选择文件…</button>
+          </div>
+          <input type="file" id="file-input" multiple accept=".txt,.text,.md,.markdown,.epub,.html,.htm,.csv,.json" style="display:none">
+        </div>
+        <div class="hint" id="file-status" style="margin-top:8px"></div>
+        <label>书名（选填，留空自动用文件名）</label><input id="bk-title" placeholder="留空则取文件名">
+        <label>或直接粘贴全文文字（粘贴即自动阅读）</label>
         <textarea id="bk-text" placeholder="把小说、文章、论文、资料……粘贴到这里，松手后会自动开始阅读并沉淀素材"></textarea>
         <div class="hint" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <label style="display:inline-flex;align-items:center;gap:5px;margin:0"><input type="checkbox" id="auto-read" checked style="width:auto"> 粘贴后自动阅读</label>
           <button class="btn secondary" id="bk-paste" style="margin:0">立即阅读这段文本</button>
         </div>
         <div class="hint">小说、文章、论文、笔记都可以。系统自动识别文本类型、阅读理解并沉淀素材。整篇较长时耐心等一下，读多少段可用右侧「最多阅读段落数」控制。</div>
+        <div class="hint" style="margin-top:10px"><a href="#" id="show-path" style="color:var(--accent)">手动填文件路径（高级）</a></div>
+        <div id="path-box" style="display:none">
+          <label>本机文件路径</label><input id="bk-path" placeholder="/Users/.../小说.txt">
+          <button class="btn secondary small" id="bk-import">仅导入不阅读</button>
+        </div>
       </div>
       <div class="card">
         <h2>我的资料库</h2>
@@ -201,28 +220,124 @@ async function delBook(id){if(!confirm('删除这本书及其提取的素材？�
 async function importBook(body){try{busy(true,'正在导入…');const r=await api('/api/books/import',body);toast(`已导入《${r.title}》 ${r.chars} 字`);$('bk-title').value='';$('bk-path').value='';$('bk-text').value='';loadBooks();loadStatus()}catch(e){toast(e.message)}finally{busy(false)}}
 $('bk-import').onclick=()=>importBook({title:$('bk-title').value,file_path:$('bk-path').value});
 
-// 一步到位：粘贴文本 → 导入 → 自动阅读理解 → 显示札记
+// ---- 学习结果统一展示 ----
+function maxChunks(){return $('learn-max').value?Number($('learn-max').value):null;}
+function showLearnResult(r){
+  lastLearned={id:r.book_id,title:r.title};
+  const sampled=r.sampled?`\n（原文 ${r.source_chars} 字，均匀采样 ${r.learned_chars} 字学习）`:'';
+  if(r.overview){$('learn-note').textContent='《'+r.title+'》 · '+(r.text_type||'通用')+sampled+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}
+  toast(`读完：${r.text_type||'通用'} · 阅读 ${r.chunks} 段 · 新增 ${r.materials_added} 条素材`);
+}
+async function refresh(){await loadStatus();await loadBooks();}
+
+// 一步到位：粘贴文本 → 导入 → 自动阅读理解
 async function readPasted(){
   const text=$('bk-text').value.trim();
   if(!text){toast('请先粘贴文本');return;}
   try{
     busy(true,'正在自动阅读，首次加载模型约需 2 秒…');
-    const r=await api('/api/read',{title:$('bk-title').value,text:text,max_chunks:$('learn-max').value?Number($('learn-max').value):null});
-    lastLearned={id:r.book_id,title:r.title};
-    const sampled=r.sampled?`\n（原文 ${r.source_chars} 字，均匀采样 ${r.learned_chars} 字学习）`:'';
-    if(r.overview){$('learn-note').textContent='《'+r.title+'》 · '+(r.text_type||'通用')+sampled+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}
-    toast(`读完：${r.text_type||'通用'} · 阅读 ${r.chunks} 段 · 新增 ${r.materials_added} 条素材`);
+    const r=await api('/api/read',{title:$('bk-title').value,text:text,max_chunks:maxChunks()});
+    showLearnResult(r);
     $('bk-title').value='';$('bk-text').value='';
-    await loadStatus();await loadBooks();
+    await refresh();
   }catch(e){toast(e.message)}finally{busy(false)}
 }
 $('bk-paste').onclick=readPasted;
-// 粘贴即自动阅读（可勾选关闭）
+// 粘贴文字即自动阅读（可勾选关闭）
 let pasteTimer;
 $('bk-text').addEventListener('paste',()=>{
   if(!$('auto-read').checked)return;
   clearTimeout(pasteTimer);
   pasteTimer=setTimeout(()=>{if($('bk-text').value.trim())readPasted();},600);
+});
+
+// ---- 文件级：拖入 / ⌘V 粘贴文件 / 原生选择框，拿到就自动读 ----
+const nativeApi = () => (window.pywebview && window.pywebview.api) ? window.pywebview.api : null;
+const fileName = p => String(p).split('/').pop() || '文件';
+
+async function readFilePaths(paths){
+  const good=(paths||[]).filter(p=>p&&String(p).indexOf('__ERROR__')!==0);
+  if((paths||[]).some(p=>p&&String(p).indexOf('__ERROR__')===0))toast('原生文件框不可用，已改用普通选择');
+  if(!good.length)return;
+  for(let i=0;i<good.length;i++){
+    const p=good[i], name=fileName(p);
+    $('file-status').textContent=`正在读第 ${i+1}/${good.length} 个：${name}`;
+    try{
+      busy(true,`正在自动阅读《${name}》，大文件会自动去广告并均匀采样…`);
+      const r=await api('/api/read',{title:$('bk-title').value,file_path:p,max_chunks:maxChunks()});
+      showLearnResult(r);await refresh();
+    }catch(e){toast('读《'+name+'》失败：'+e.message)}
+    finally{busy(false)}
+  }
+  $('file-status').textContent=`已自动读完 ${good.length} 个文件`;
+  $('bk-title').value='';
+}
+function readBlob(file){
+  return new Promise((resolve,reject)=>{
+    const fr=new FileReader();
+    fr.onload=()=>resolve(String(fr.result||''));
+    fr.onerror=()=>reject(new Error('文件读取失败'));
+    fr.readAsText(file,'utf-8');
+  });
+}
+async function readFileObjects(files){
+  const arr=Array.from(files||[]);
+  if(!arr.length)return;
+  for(let i=0;i<arr.length;i++){
+    const f=arr[i];
+    $('file-status').textContent=`正在读第 ${i+1}/${arr.length} 个：${f.name}`;
+    try{
+      const text=await readBlob(f);
+      if(!text.trim())continue;
+      busy(true,`正在自动阅读《${f.name}》…`);
+      const r=await api('/api/read',{title:$('bk-title').value||f.name.replace(/\.[^.]+$/,''),text:text,max_chunks:maxChunks()});
+      showLearnResult(r);await refresh();
+    }catch(e){toast('读《'+f.name+'》失败：'+e.message)}
+    finally{busy(false)}
+  }
+  $('file-status').textContent=`已自动读完 ${arr.length} 个文件`;
+}
+$('show-path').onclick=e=>{e.preventDefault();$('path-box').style.display=$('path-box').style.display==='none'?'block':'none';};
+// 显式按钮：不依赖 WebView 是否派发 paste 事件
+async function pasteCopiedFile(){
+  const a=nativeApi(), fn=a&&(a.pasted_files||a.pastedFiles);
+  if(fn){
+    try{const ps=await fn();if(ps&&ps.length){await readFilePaths(ps);return;}toast('剪贴板里没有复制的文件：先在访达里选中 txt 按 ⌘C');}
+    catch(e){toast('读取剪贴板失败：'+e.message)}
+  }else{
+    toast('请在访达里复制文件后按 ⌘V，或点「选择文件…」');
+  }
+}
+$('paste-file').onclick=async e=>{e.stopPropagation();await pasteCopiedFile();};
+$('pick-file').onclick=async e=>{
+  e.stopPropagation();
+  const a=nativeApi(), fn=a&&(a.choose_files||a.chooseFiles);
+  if(fn){try{const ps=await fn();if(ps&&ps.length){await readFilePaths(ps);return;}}catch(err){}}
+  $('file-input').click();
+};
+$('drop-zone').onclick=e=>{if(e.target.tagName!=='BUTTON')$('pick-file').click();};
+$('file-input').onchange=e=>{readFileObjects(e.target.files);e.target.value='';};
+// 拖放：阻止 WKWebView 把拖进来的文件当成页面导航
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{e.preventDefault();$('drop-zone').classList.add('over');}));
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop-zone').classList.remove('over');});
+document.addEventListener('drop',async e=>{
+  e.preventDefault();$('drop-zone').classList.remove('over');
+  const dt=e.dataTransfer;if(!dt)return;
+  if(dt.files&&dt.files.length){await readFileObjects(dt.files);return;}
+  const txt=(dt.getData('text/plain')||'').trim();
+  if(txt.indexOf('/')===0||txt.indexOf('file://')===0){await readFilePaths([txt.replace(/^file:\/\//,'').split('?')[0]]);return;}
+  toast('没拿到文件，点「选择文件…」或在访达复制文件后按 ⌘V');
+});
+// 粘贴文件：网页能拿到 File 就直接用；桌面 App 借系统剪贴板取文件路径
+document.addEventListener('paste',async e=>{
+  const cd=e.clipboardData;
+  if(cd&&cd.files&&cd.files.length){e.preventDefault();await readFileObjects(cd.files);return;}
+  const a=nativeApi(), fn=a&&(a.pasted_files||a.pastedFiles);
+  if(!fn)return;
+  try{
+    const ps=await fn();
+    if(ps&&ps.length){e.preventDefault();await readFilePaths(ps);}
+  }catch(err){}
 });
 async function loadMaterials(){try{const q=new URLSearchParams();if($('f-kind').value)q.set('kind',$('f-kind').value);if($('f-book').value)q.set('book_id',$('f-book').value);const ms=await api('/api/materials?'+q);$('material-list').innerHTML=ms.length?ms.map(m=>`
   <div class="item"><div><span class="kind">${esc(m.kind)}</span>${esc(m.content)}</div>

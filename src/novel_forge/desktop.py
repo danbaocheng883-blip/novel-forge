@@ -30,8 +30,11 @@ def _free_port(preferred: int = 8765) -> int:
             return s.getsockname()[1]
 
 
+TEXT_EXT = (".txt", ".text", ".md", ".markdown", ".epub", ".html", ".htm", ".csv", ".json")
+
+
 class Api:
-    """暴露给界面 JS 的少量原生能力（保留接口，当前前端走 HTTP）。"""
+    """暴露给界面 JS 的原生能力：文件对话框、系统剪贴板中的文件。"""
 
     def quit(self) -> None:
         try:
@@ -46,6 +49,61 @@ class Api:
             "data": str(cfg.data_dir),
             "ready": LocalLLM(cfg).is_ready(),
         }
+
+    def choose_files(self) -> list[str]:
+        """打开 macOS 原生文件选择框，返回选中的文件路径列表。"""
+        try:
+            win = webview.active_window()
+            if win is None:
+                return []
+            ftype = getattr(getattr(webview, "FileDialog", None), "OPEN", 10)
+            files = win.create_file_dialog(
+                ftype,
+                allow_multiple=True,
+                file_types=(
+                    "Text files (*.txt;*.text;*.md;*.markdown;*.epub;*.html;*.htm;*.csv;*.json)",
+                    "All files (*.*)",
+                ),
+            )
+            return [str(f) for f in (files or [])]
+        except Exception as exc:  # 对话框失败时前端会退回 <input type=file>
+            return [f"__ERROR__{exc}"]
+
+    def pasted_files(self) -> list[str]:
+        """读取系统剪贴板里被复制的文件（在访达里 ⌘C 复制的 txt 等）。
+
+        macOS 的 WKWebView 不会把「文件剪贴板」交给网页，所以这里借 AppKit
+        直接读 NSPasteboard，让「复制文件 → 回到 App 按 ⌘V」真正可用。
+        """
+        try:
+            from AppKit import NSPasteboard, NSFilenamesPboardType, NSURL
+        except Exception:
+            return []
+        try:
+            pb = NSPasteboard.generalPasteboard()
+            paths: list[str] = []
+            # 旧式：NSFilenamesPboardType 返回路径字符串数组
+            try:
+                plist = pb.propertyListForType_(NSFilenamesPboardType)
+                if plist:
+                    paths = [str(p) for p in plist]
+            except Exception:
+                pass
+            # 新式：public.file-url，用 NSURL 读取
+            if not paths:
+                try:
+                    from AppKit import NSPasteboardURLReadingFileURLsOnlyKey
+
+                    urls = pb.readObjectsForClasses_options_(
+                        [NSURL], {NSPasteboardURLReadingFileURLsOnlyKey: True}
+                    )
+                    if urls:
+                        paths = [str(u.path()) for u in urls]
+                except Exception:
+                    pass
+            return [p for p in paths if p.lower().endswith(TEXT_EXT)]
+        except Exception:
+            return []
 
 
 def main() -> None:
