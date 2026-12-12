@@ -15,11 +15,22 @@
 
 ## 快速开始
 
-### 方式一：双击启动（推荐）
+### 方式一：独立桌面 App（推荐，真正的 macOS 应用窗口）
 
-双击项目根目录的 `启动小说工坊.command`，浏览器会自动打开 `http://127.0.0.1:8765/`。
+已安装到 `/Applications/小说工坊.app`，在启动台或访达的“应用程序”里双击即可打开一个**原生桌面窗口**（不是浏览器标签页）。关闭窗口即退出。
 
-### 方式二：命令行启动
+从源码重新生成 App：
+
+```bash
+./打包App.sh          # 在项目根目录执行，生成 ./小说工坊.app
+open ./小说工坊.app    # 打开
+```
+
+App 基于 `pywebview`（macOS 用系统自带 WKWebView），把本地网页界面嵌进原生窗口；后端服务跑在 App 进程内的后台线程，端口被占用时自动换端口，无需手动管理。依赖 `pywebview` 已打包进 App 的 `Contents/Resources/.deps`。
+
+> 说明：当前 App 使用本机的 Python 与 MLX 模型路径（见下方环境变量），在本机完全离线运行。若要做成可分发给别人的自包含 App，可再打包 Python 解释器与模型。
+
+### 方式二：命令行启动（网页版）
 
 ```bash
 cd novel-forge
@@ -27,7 +38,7 @@ export PYTHONPATH="$PWD/src:/Users/shanbaocheng/offline-llm/venv/lib/python3.12/
 /Users/shanbaocheng/.dsh/pythons/py312rs/bin/python3.12 -m novel_forge.cli serve --port 8765 --open
 ```
 
-启动后按终端提示 `Ctrl+C` 停止。
+浏览器打开 `http://127.0.0.1:8765/`，按终端提示 `Ctrl+C` 停止。
 
 ## 使用流程
 
