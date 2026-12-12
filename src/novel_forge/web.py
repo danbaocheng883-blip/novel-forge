@@ -131,6 +131,28 @@ class Handler(BaseHTTPRequestHandler):
                     result = e.learn_book(int(body["book_id"]), max_chunks=body.get("max_chunks"))
                 self._json(result)
 
+            elif path == "/api/read":
+                # 一步到位：粘贴/文件文本 → 导入 → 自动阅读理解 → 返回札记
+                if body.get("text") not in (None, ""):
+                    text = str(body["text"])
+                    source = None
+                else:
+                    fp = str(body.get("file_path") or "")
+                    if not fp:
+                        raise ValueError("请粘贴文本或提供文件路径")
+                    text = read_text(fp)
+                    source = str(Path(fp).resolve())
+                if not text.strip():
+                    raise ValueError("文本为空，没有可阅读的内容")
+                title = str(body.get("title") or "").strip() or (
+                    Path(source).stem if source else f"粘贴文本-{len(text)}字"
+                )
+                book_id = e.store.import_book(title, text, source)
+                with _ENGINE_LOCK:
+                    result = e.learn_book(book_id, max_chunks=body.get("max_chunks"))
+                result.update({"book_id": book_id, "title": title, "chars": len(text)})
+                self._json(result)
+
             elif path == "/api/materials":
                 mid = e.store.add_material(
                     str(body.get("kind") or "设定"),

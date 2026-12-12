@@ -76,9 +76,13 @@
         <label>书名</label><input id="bk-title" placeholder="留空则取文件名">
         <label>本机文件路径（txt / md / epub）</label><input id="bk-path" placeholder="/Users/.../小说.txt">
         <button class="btn" id="bk-import">导入文件</button>
-        <label>或直接粘贴文本</label><textarea id="bk-text" placeholder="粘贴任意文本：小说、文章、论文、资料……"></textarea>
-        <button class="btn secondary" id="bk-paste">导入粘贴文本</button>
-        <div class="hint">小说、文章、论文、笔记都可以。系统会自动识别文本类型，用不同方式阅读理解并沉淀素材。先用几千字试跑更快。</div>
+        <label>或直接粘贴文本（粘贴即自动阅读）</label>
+        <textarea id="bk-text" placeholder="把小说、文章、论文、资料……粘贴到这里，松手后会自动开始阅读并沉淀素材"></textarea>
+        <div class="hint" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <label style="display:inline-flex;align-items:center;gap:5px;margin:0"><input type="checkbox" id="auto-read" checked style="width:auto"> 粘贴后自动阅读</label>
+          <button class="btn secondary" id="bk-paste" style="margin:0">立即阅读这段文本</button>
+        </div>
+        <div class="hint">小说、文章、论文、笔记都可以。系统自动识别文本类型、阅读理解并沉淀素材。整篇较长时耐心等一下，读多少段可用右侧「最多阅读段落数」控制。</div>
       </div>
       <div class="card">
         <h2>我的资料库</h2>
@@ -192,7 +196,28 @@ async function learnBook(id){try{busy(true,'正在阅读理解并沉淀素材，
 async function delBook(id){if(!confirm('删除这本书及其提取的素材？此操作不可撤销。'))return;try{await api('/api/books/delete',{book_id:id});toast('已删除');loadBooks();loadStatus()}catch(e){toast(e.message)}}
 async function importBook(body){try{busy(true,'正在导入…');const r=await api('/api/books/import',body);toast(`已导入《${r.title}》 ${r.chars} 字`);$('bk-title').value='';$('bk-path').value='';$('bk-text').value='';loadBooks();loadStatus()}catch(e){toast(e.message)}finally{busy(false)}}
 $('bk-import').onclick=()=>importBook({title:$('bk-title').value,file_path:$('bk-path').value});
-$('bk-paste').onclick=()=>importBook({title:$('bk-title').value,text:$('bk-text').value});
+
+// 一步到位：粘贴文本 → 导入 → 自动阅读理解 → 显示札记
+async function readPasted(){
+  const text=$('bk-text').value.trim();
+  if(!text){toast('请先粘贴文本');return;}
+  try{
+    busy(true,'正在自动阅读，首次加载模型约需 2 秒…');
+    const r=await api('/api/read',{title:$('bk-title').value,text:text,max_chunks:$('learn-max').value?Number($('learn-max').value):null});
+    if(r.overview){$('learn-note').textContent='《'+r.title+'》 · '+(r.text_type||'通用')+'\n\n'+r.overview;$('learn-note-wrap').style.display='block';}
+    toast(`读完：${r.text_type||'通用'} · 阅读 ${r.chunks} 段 · 新增 ${r.materials_added} 条素材`);
+    $('bk-title').value='';$('bk-text').value='';
+    await loadStatus();await loadBooks();
+  }catch(e){toast(e.message)}finally{busy(false)}
+}
+$('bk-paste').onclick=readPasted;
+// 粘贴即自动阅读（可勾选关闭）
+let pasteTimer;
+$('bk-text').addEventListener('paste',()=>{
+  if(!$('auto-read').checked)return;
+  clearTimeout(pasteTimer);
+  pasteTimer=setTimeout(()=>{if($('bk-text').value.trim())readPasted();},600);
+});
 async function loadMaterials(){try{const q=new URLSearchParams();if($('f-kind').value)q.set('kind',$('f-kind').value);if($('f-book').value)q.set('book_id',$('f-book').value);const ms=await api('/api/materials?'+q);$('material-list').innerHTML=ms.length?ms.map(m=>`
   <div class="item"><div><span class="kind">${esc(m.kind)}</span>${esc(m.content)}</div>
   <div class="meta">${(m.tags||[]).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')} ${esc(m.source||'')}</div>
