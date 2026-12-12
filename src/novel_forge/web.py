@@ -137,6 +137,10 @@ class Handler(BaseHTTPRequestHandler):
                 e.store.delete_book(int(body["book_id"]))
                 self._json({"ok": True})
 
+            elif path == "/api/works/delete":
+                e.store.delete_work(int(body["work_id"]))
+                self._json({"ok": True})
+
             elif path == "/api/learn":
                 with _ENGINE_LOCK:
                     result = e.learn_book(int(body["book_id"]), max_chunks=body.get("max_chunks"))

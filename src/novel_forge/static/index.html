@@ -38,6 +38,8 @@
   .btn.secondary{background:#f0e9df;color:var(--ink)}
   .btn.secondary:hover{background:#e6dbcc}
   .btn.small{padding:5px 10px;margin:0;font-size:12px}
+  .btn.danger{background:#a5483e;color:#fff}
+  .btn.danger:hover{background:#8c3b33}
   .btn:disabled{opacity:.55;cursor:not-allowed}
   .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
   .list{display:flex;flex-direction:column;gap:10px}
@@ -50,6 +52,14 @@
   .empty{color:var(--muted);font-size:13px;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:12px}
   #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#2d2a26;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:80vw}
   #toast.show{opacity:1}
+  #pv-mask{display:none;position:fixed;inset:0;background:rgba(30,25,20,.5);z-index:20;align-items:center;justify-content:center;padding:24px}
+  #pv-mask.on{display:flex}
+  #pv-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(880px,100%);max-height:88vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  #pv-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+  #pv-head b{font-size:16px;color:var(--accent)}
+  #pv-close{border:0;background:#f0e9df;color:var(--ink);border-radius:8px;padding:5px 14px;cursor:pointer;font-size:13px;margin:0}
+  #pv-body{overflow:auto;padding:6px 20px 20px}
+  #pv-body pre{border:0;background:transparent;padding:0;min-height:0;max-height:none;margin:0;font-size:15px}
   .hint{font-size:12px;color:var(--muted);margin-top:8px}
   .danger{color:#a5483e}
   .drop-zone{border:2px dashed #d9c9b5;border-radius:14px;padding:16px 14px;text-align:center;background:#fffaf3;transition:.18s;cursor:pointer}
@@ -297,12 +307,13 @@
       <h2>作品草稿</h2>
       <div class="list" id="work-list"></div>
     </div>
-    <div class="card" style="margin-top:18px">
-      <h2>预览</h2><pre id="work-preview">选择一篇作品查看。</pre>
-    </div>
   </section>
 </main>
 <div id="toast"></div>
+<div id="pv-mask"><div id="pv-box">
+  <div id="pv-head"><b id="pv-title">作品预览</b><button id="pv-close">关闭</button></div>
+  <div id="pv-body"><pre id="work-preview">选择一篇作品查看。</pre></div>
+</div></div>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -468,9 +479,14 @@ $('o-run').onclick=async()=>{try{busy(true,'正在生成大纲…');const r=awai
 $('c-run').onclick=async()=>{try{busy(true,'正在写正文，本地模型逐字生成需要一点时间…');const r=await api('/api/chapter',{title:$('c-title').value,chapter_no:Number($('c-no').value),chapter_title:$('c-chapter-title').value,goal:$('c-goal').value,extra:$('c-extra').value,words:Number($('c-words').value),book_id:$('c-book').value?Number($('c-book').value):null});$('result').textContent=r.text;toast(`正文已生成，参考了 ${r.materials} 条素材`);loadStatus()}catch(e){toast(e.message);$('result').textContent=e.message}finally{busy(false)}};
 async function loadWorks(){try{const ws=await api('/api/works');$('work-list').innerHTML=ws.length?ws.map(w=>`
   <div class="item"><div class="title">${esc(w.title)}</div><div class="meta">${esc(w.kind)} · ${w.size} 字 · ${esc(w.created_at)}</div>
-  <div class="actions"><button class="btn small" onclick="previewWork(${w.id})">预览</button><button class="btn small secondary" onclick="exportWork(${w.id})">导出 Markdown</button></div></div>`).join(''):'<div class="empty">还没有作品。去创作台生成一篇吧。</div>';}catch(e){toast(e.message)}}
-async function previewWork(id){try{const w=await api('/api/work?id='+id);$('work-preview').textContent=w.content}catch(e){toast(e.message)}}
+  <div class="actions"><button class="btn small" onclick="previewWork(${w.id})">预览</button><button class="btn small secondary" onclick="exportWork(${w.id})">导出 Markdown</button><button class="btn small danger" onclick="deleteWork(${w.id})">删除</button></div></div>`).join(''):'<div class="empty">还没有作品。去创作台生成一篇吧。</div>';}catch(e){toast(e.message)}}
+function closePreview(){$('pv-mask').classList.remove('on')}
+async function previewWork(id){try{const w=await api('/api/work?id='+id);$('pv-title').textContent=w.title;$('work-preview').textContent=w.content;$('pv-mask').classList.add('on')}catch(e){toast(e.message)}}
+$('pv-close').onclick=closePreview;
+$('pv-mask').onclick=e=>{if(e.target===$('pv-mask'))closePreview()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePreview()});
 async function exportWork(id){try{const r=await api('/api/export',{work_id:id});toast('已导出：'+r.path)}catch(e){toast(e.message)}}
+async function deleteWork(id){if(!confirm('确定删除这篇作品草稿？删除后无法恢复。'))return;try{await api('/api/works/delete',{work_id:id});toast('已删除');loadWorks();loadStatus()}catch(e){toast(e.message)}}
 // ================= 创作工作台 =================
 let STUDIO=null, studioPanel='overview', autoTimer=null;
 const NUMF=new Set(['project_id','no','words','work_id','planted','planned_recover','volumes','planned_chapters','target_words','views','reads','subs','rating','book_id','id']);

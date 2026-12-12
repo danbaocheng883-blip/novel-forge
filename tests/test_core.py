@@ -54,6 +54,15 @@ class CoreTests(unittest.TestCase):
             self.assertIn("雨夜来信", path.read_text(encoding="utf-8"))
             self.assertEqual(len(store.list_books()), 1)
 
+    def test_delete_work(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = Store(Config(data_dir=Path(tmp)))
+            wid = store.add_work("待删除草稿", "正文", "正文内容")
+            self.assertIsNotNone(store.get_work(wid))
+            store.delete_work(wid)
+            self.assertIsNone(store.get_work(wid))
+            self.assertEqual(store.list_works(), [])
+
     def test_style_fingerprint(self):
         fp = style_fingerprint("他走了。她笑了！真的吗？")
         self.assertEqual(fp["sentence_count"], 3)

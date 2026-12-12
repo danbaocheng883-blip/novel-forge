@@ -138,6 +138,11 @@ class Store:
             row = conn.execute("SELECT * FROM works WHERE id=?", (work_id,)).fetchone()
             return dict(row) if row else None
 
+    def delete_work(self, work_id: int) -> None:
+        with self.connect() as conn:
+            conn.execute("DELETE FROM works WHERE id=?", (work_id,))
+            conn.execute("UPDATE chapters SET work_id=NULL WHERE work_id=?", (work_id,))
+
     def export_work(self, work_id: int) -> Path:
         work = self.get_work(work_id)
         if not work:
