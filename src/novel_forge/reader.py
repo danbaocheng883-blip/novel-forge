@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+import html
+import re
+import zipfile
+from html.parser import HTMLParser
+from pathlib import Path
+
+
+class _TextExtractor(HTMLParser):
+    SKIP = {"script", "style"}
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip_depth = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() in self.SKIP:
+            self.skip_depth += 1
+        elif tag.lower() in {"p", "div", "br", "h1", "h2", "h3", "li"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() in self.SKIP and self.skip_depth:
+            self.skip_depth -= 1
+        elif tag.lower() in {"p", "div", "h1", "h2", "h3", "li"}:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self.skip_depth:
+            self.parts.append(data)
+
+    def text(self) -> str:
+        return "".join(self.parts)
+
+
+def _decode(raw: bytes) -> str:
+    for enc in ("utf-8-sig", "utf-8", "gb18030", "big5"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
+def read_text(path: str | Path) -> str:
+    p = Path(path).expanduser()
+    if not p.exists():
+        raise FileNotFoundError(f"找不到文件：{p}")
+    suffix = p.suffix.lower()
+    if suffix == ".epub":
+        return read_epub(p)
+    return _decode(p.read_bytes())
+
+
+def read_epub(path: str | Path) -> str:
+    p = Path(path).expanduser()
+    parts: list[str] = []
+    with zipfile.ZipFile(p) as zf:
+        names = [n for n in zf.namelist() if n.lower().endswith((".html", ".xhtml", ".htm"))]
+        names.sort(key=lambda n: (0 if "chapter" in n.lower() else 1, n))
+        for name in names:
+            parser = _TextExtractor()
+            parser.feed(_decode(zf.read(name)))
+            parts.append(parser.text())
+    return "\n\n".join(parts)
+
+
+def clean_text(text: str) -> str:
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    text = text.replace("\u3000", " ").replace("\xa0", " ")
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def split_paragraphs(text: str) -> list[str]:
+    return [p.strip() for p in clean_text(text).split("\n") if p.strip()]
+
+
+def chunk_text(text: str, size: int = 9000, overlap: int = 600) -> list[str]:
+    """按段落切块，尽量不切断段落；长段落再按句切。"""
+    if size < 20:
+        raise ValueError("chunk size 至少 20")
+    overlap = max(0, min(overlap, size // 4))
+    paragraphs = split_paragraphs(text)
+    units: list[str] = []
+    for para in paragraphs:
+        if len(para) <= size:
+            units.append(para)
+            continue
+        sentences = re.split(r"(?<=[。！？!?；;])", para)
+        buf = ""
+        for s in sentences:
+            if len(buf) + len(s) > size and buf:
+                units.append(buf.strip())
+                buf = s
+            else:
+                buf += s
+        if buf.strip():
+            units.append(buf.strip())
+
+    chunks: list[str] = []
+    current = ""
+    for unit in units:
+        if current and len(current) + len(unit) + 2 > size:
+            chunks.append(current.strip())
+            tail = current[-overlap:] if overlap else ""
+            current = (tail + "\n" + unit).strip() if tail else unit
+        else:
+            current = (current + "\n" + unit).strip() if current else unit
+    if current.strip():
+        chunks.append(current.strip())
+    return chunks
+
+
+def style_fingerprint(text: str) -> dict[str, object]:
+    sample = clean_text(text)[:20000]
+    sentences = [s for s in re.split(r"(?<=[。！？!?])", sample) if s.strip()]
+    lengths = [len(s.strip()) for s in sentences] or [0]
+    dialogue = len(re.findall(r"[\"“][^\"”]{1,80}[\"”]", sample))
+    punctuation = {mark: sample.count(mark) for mark in "，。！？；：…—"}
+    return {
+        "sample_chars": len(sample),
+        "sentence_count": len(sentences),
+        "avg_sentence_len": round(sum(lengths) / len(lengths), 1),
+        "dialogue_count": dialogue,
+        "punctuation": punctuation,
+    }

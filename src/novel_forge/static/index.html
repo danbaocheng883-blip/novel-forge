@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小说工坊 · 离线版</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --panel:#fffdf9; --ink:#25231f; --muted:#777166;
+    --line:#e4ded2; --accent:#8c5a3c; --accent2:#c98b5e; --ok:#4b7d5a; --warn:#b36b3e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{padding:24px 32px 18px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,#fffdf9,#f3eadf)}
+  h1{margin:0;font-size:26px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .status{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:12px;color:var(--muted)}
+  .chip b{color:var(--ink);font-weight:600}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-right:6px}
+  .dot.ok{background:var(--ok)}
+  nav{display:flex;gap:6px;padding:12px 32px 0;flex-wrap:wrap}
+  button,input,select,textarea{font:inherit}
+  .tab{border:1px solid transparent;background:transparent;padding:8px 16px;border-radius:10px 10px 0 0;cursor:pointer;color:var(--muted)}
+  .tab.on{background:var(--panel);border-color:var(--line);border-bottom-color:var(--panel);color:var(--accent);font-weight:600}
+  main{max-width:1160px;margin:0 auto;padding:22px 32px 60px}
+  .page{display:none}.page.on{display:block}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}header,nav,main{padding-left:18px;padding-right:18px}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 3px 16px rgba(80,60,40,.04)}
+  .card h2{font-size:16px;margin:0 0 14px;color:var(--accent)}
+  label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
+  input,select,textarea{width:100%;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px 11px;color:var(--ink);outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(201,139,94,.15)}
+  textarea{min-height:110px;resize:vertical}
+  .btn{border:0;border-radius:9px;background:var(--accent);color:#fff;padding:9px 15px;cursor:pointer;margin-top:12px}
+  .btn:hover{background:#784a30}
+  .btn.secondary{background:#f0e9df;color:var(--ink)}
+  .btn.secondary:hover{background:#e6dbcc}
+  .btn.small{padding:5px 10px;margin:0;font-size:12px}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+  .list{display:flex;flex-direction:column;gap:10px}
+  .item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+  .item .title{font-weight:600}.item .meta{font-size:12px;color:var(--muted);margin-top:3px}
+  .item .actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .tag{display:inline-block;background:#f3ece2;border-radius:6px;padding:1px 7px;font-size:11px;color:#6d5949;margin-right:4px}
+  .kind{font-size:11px;color:var(--accent);border:1px solid #e2cbb7;border-radius:6px;padding:1px 7px;margin-right:8px}
+  pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;min-height:220px;max-height:560px;overflow:auto;font:14px/1.75 inherit}
+  .empty{color:var(--muted);font-size:13px;padding:14px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#2d2a26;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:9;max-width:80vw}
+  #toast.show{opacity:1}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  .danger{color:#a5483e}
+</style>
+</head>
+<body>
+<header>
+  <h1>小说工坊 <span style="font-size:14px;color:#9a8c7d;font-weight:400">离线版</span></h1>
+  <div class="sub">导入小说 → 自动阅读积累素材 → 用素材写大纲和正文。全部在本机完成，不联网、不上传。</div>
+  <div class="status" id="status"></div>
+</header>
+
+<nav>
+  <button class="tab on" data-page="books">书库</button>
+  <button class="tab" data-page="materials">素材库</button>
+  <button class="tab" data-page="create">创作台</button>
+  <button class="tab" data-page="works">作品</button>
+</nav>
+
+<main>
+  <section class="page on" id="page-books">
+    <div class="grid">
+      <div class="card">
+        <h2>导入小说</h2>
+        <label>书名</label><input id="bk-title" placeholder="留空则取文件名">
+        <label>本机文件路径（txt / md / epub）</label><input id="bk-path" placeholder="/Users/.../小说.txt">
+        <button class="btn" id="bk-import">导入文件</button>
+        <label>或直接粘贴文本</label><textarea id="bk-text" placeholder="粘贴小说片段……"></textarea>
+        <button class="btn secondary" id="bk-paste">导入粘贴文本</button>
+        <div class="hint">推荐先用 3～10 万字的样章学习；整本长篇会分块阅读，耗时更长。</div>
+      </div>
+      <div class="card">
+        <h2>我的书库</h2>
+        <label>单次最多阅读段落数（留空=全部）</label>
+        <input id="learn-max" type="number" min="1" placeholder="例如 5，用于先试跑">
+        <div class="list" id="book-list" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-materials">
+    <div class="grid">
+      <div class="card">
+        <h2>手动添加素材</h2>
+        <label>类型</label>
+        <select id="m-kind"><option>人物</option><option>设定</option><option>情节</option><option>场景</option><option>金句</option><option>悬念</option><option>写法</option></select>
+        <label>内容</label><textarea id="m-content" placeholder="写一条你想保留的素材……"></textarea>
+        <label>标签（逗号分隔）</label><input id="m-tags" placeholder="都市,雨夜,伏笔">
+        <button class="btn" id="m-add">加入素材库</button>
+      </div>
+      <div class="card">
+        <h2>素材列表</h2>
+        <div class="row">
+          <div><label>类型筛选</label><select id="f-kind"><option value="">全部</option><option>人物</option><option>设定</option><option>情节</option><option>场景</option><option>金句</option><option>悬念</option><option>写法</option></select></div>
+          <div><label>来源书 ID</label><input id="f-book" type="number" placeholder="全部"></div>
+        </div>
+        <button class="btn secondary" id="f-refresh" style="margin-top:10px">刷新</button>
+        <div class="list" id="material-list" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-create">
+    <div class="grid">
+      <div class="card">
+        <h2>生成大纲</h2>
+        <label>作品名</label><input id="o-title" placeholder="雨夜来信">
+        <label>一句话想法</label><textarea id="o-idea" placeholder="一个修复旧钟表的人，收到来自未来的求救信……"></textarea>
+        <label>题材 / 风格</label><input id="o-genre" placeholder="悬疑、克制的现实主义">
+        <div class="row">
+          <div><label>章节数</label><input id="o-chapters" type="number" value="12" min="1"></div>
+          <div><label>限定素材来源书 ID</label><input id="o-book" type="number" placeholder="全部"></div>
+        </div>
+        <button class="btn" id="o-run">生成大纲</button>
+      </div>
+      <div class="card">
+        <h2>生成章节正文</h2>
+        <label>作品名</label><input id="c-title" placeholder="雨夜来信">
+        <div class="row">
+          <div><label>第几章</label><input id="c-no" type="number" value="1" min="1"></div>
+          <div><label>章节标题</label><input id="c-chapter-title" placeholder="陌生的钟表"></div>
+        </div>
+        <label>本章目标</label><input id="c-goal" placeholder="主角发现信件里写着自己明天死亡">
+        <label>补充要求</label><textarea id="c-extra" placeholder="冷雨、旧城区、不要直接写惊吓，写细节……"></textarea>
+        <div class="row">
+          <div><label>目标字数</label><input id="c-words" type="number" value="1500" min="200"></div>
+          <div><label>限定素材来源书 ID</label><input id="c-book" type="number" placeholder="全部"></div>
+        </div>
+        <button class="btn" id="c-run">写这一章</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>生成结果</h2>
+      <pre id="result">点击上方按钮后，正文会显示在这里，并自动存入「作品」。</pre>
+    </div>
+  </section>
+
+  <section class="page" id="page-works">
+    <div class="card">
+      <h2>作品草稿</h2>
+      <div class="list" id="work-list"></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2>预览</h2><pre id="work-preview">选择一篇作品查看。</pre>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let toastTimer;
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2600);}
+async function api(path, body){
+  const opt = body===undefined ? {method:'GET'} : {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+  const r = await fetch(path,opt); const data = await r.json();
+  if(!r.ok || data.error) throw new Error(data.error||'请求失败'); return data;
+}
+function busy(on,msg){document.querySelectorAll('button').forEach(b=>{if(on&&b.id!=='toast')b.disabled=true;else b.disabled=false;});if(on)toast(msg||'本地模型正在思考，请稍候…');}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
+  document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+t.dataset.page));
+  const p=t.dataset.page; if(p==='books')loadBooks(); if(p==='materials')loadMaterials(); if(p==='works')loadWorks();
+});
+async function loadStatus(){try{const s=await api('/api/status');$('status').innerHTML=`
+  <span class="chip"><i class="dot ${s.model_ready?'ok':''}"></i>本地模型 <b>${s.model_ready?'就绪':'未就绪'}</b></span>
+  <span class="chip">小说 <b>${s.books}</b> 本</span><span class="chip">素材 <b>${s.materials}</b> 条</span>
+  <span class="chip">作品 <b>${s.works}</b> 篇</span><span class="chip">数据目录 <b>${esc(s.data_dir)}</b></span>`;}catch(e){toast(e.message)}}
+async function loadBooks(){try{const bs=await api('/api/books');$('book-list').innerHTML=bs.length?bs.map(b=>`
+  <div class="item"><div class="title">《${esc(b.title)}》</div><div class="meta">ID ${b.id} · ${b.char_count} 字 · ${esc(b.created_at)}</div>
+  <div class="actions"><button class="btn small" onclick="learnBook(${b.id})">学习并提取素材</button>
+  <button class="btn small secondary" onclick="useBook(${b.id},'${esc(b.title)}')">用于创作</button>
+  <button class="btn small secondary danger" onclick="delBook(${b.id})">删除</button></div></div>`).join(''):'<div class="empty">还没有小说。先导入一本吧。</div>';}catch(e){toast(e.message)}}
+function useBook(id,title){$('o-book').value=id;$('c-book').value=id;toast('已把《'+title+'》设为素材来源');}
+async function learnBook(id){try{busy(true,'正在逐段阅读并提取素材，首次加载模型约需 2 秒…');const r=await api('/api/learn',{book_id:id,max_chunks:$('learn-max').value?Number($('learn-max').value):null});toast(`完成：阅读 ${r.chunks} 段，新增 ${r.materials_added} 条素材`);await loadStatus();await loadBooks();}catch(e){toast(e.message)}finally{busy(false)}}
+async function delBook(id){if(!confirm('删除这本书及其提取的素材？此操作不可撤销。'))return;try{await api('/api/books/delete',{book_id:id});toast('已删除');loadBooks();loadStatus()}catch(e){toast(e.message)}}
+async function importBook(body){try{busy(true,'正在导入…');const r=await api('/api/books/import',body);toast(`已导入《${r.title}》 ${r.chars} 字`);$('bk-title').value='';$('bk-path').value='';$('bk-text').value='';loadBooks();loadStatus()}catch(e){toast(e.message)}finally{busy(false)}}
+$('bk-import').onclick=()=>importBook({title:$('bk-title').value,file_path:$('bk-path').value});
+$('bk-paste').onclick=()=>importBook({title:$('bk-title').value,text:$('bk-text').value});
+async function loadMaterials(){try{const q=new URLSearchParams();if($('f-kind').value)q.set('kind',$('f-kind').value);if($('f-book').value)q.set('book_id',$('f-book').value);const ms=await api('/api/materials?'+q);$('material-list').innerHTML=ms.length?ms.map(m=>`
+  <div class="item"><div><span class="kind">${esc(m.kind)}</span>${esc(m.content)}</div>
+  <div class="meta">${(m.tags||[]).map(t=>'<span class="tag">'+esc(t)+'</span>').join('')} ${esc(m.source||'')}</div>
+  <div class="actions"><button class="btn small secondary danger" onclick="delMaterial(${m.id})">删除</button></div></div>`).join(''):'<div class="empty">还没有素材。导入小说并点击「学习并提取素材」。</div>';}catch(e){toast(e.message)}}
+$('f-refresh').onclick=loadMaterials; $('f-kind').onchange=loadMaterials; $('f-book').onchange=loadMaterials;
+$('m-add').onclick=async()=>{try{busy(true,'正在保存…');await api('/api/materials',{kind:$('m-kind').value,content:$('m-content').value,tags:$('m-tags').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean)});$('m-content').value='';$('m-tags').value='';toast('素材已保存');loadMaterials();loadStatus()}catch(e){toast(e.message)}finally{busy(false)}};
+async function delMaterial(id){if(!confirm('删除这条素材？'))return;try{await api('/api/materials/delete',{id});loadMaterials();loadStatus()}catch(e){toast(e.message)}}
+$('o-run').onclick=async()=>{try{busy(true,'正在生成大纲…');const r=await api('/api/outline',{title:$('o-title').value,idea:$('o-idea').value,genre:$('o-genre').value,chapters:Number($('o-chapters').value),book_id:$('o-book').value?Number($('o-book').value):null});$('result').textContent=r.text;toast(`大纲已生成，参考了 ${r.materials} 条素材`);loadStatus()}catch(e){toast(e.message);$('result').textContent=e.message}finally{busy(false)}};
+$('c-run').onclick=async()=>{try{busy(true,'正在写正文，本地模型逐字生成需要一点时间…');const r=await api('/api/chapter',{title:$('c-title').value,chapter_no:Number($('c-no').value),chapter_title:$('c-chapter-title').value,goal:$('c-goal').value,extra:$('c-extra').value,words:Number($('c-words').value),book_id:$('c-book').value?Number($('c-book').value):null});$('result').textContent=r.text;toast(`正文已生成，参考了 ${r.materials} 条素材`);loadStatus()}catch(e){toast(e.message);$('result').textContent=e.message}finally{busy(false)}};
+async function loadWorks(){try{const ws=await api('/api/works');$('work-list').innerHTML=ws.length?ws.map(w=>`
+  <div class="item"><div class="title">${esc(w.title)}</div><div class="meta">${esc(w.kind)} · ${w.size} 字 · ${esc(w.created_at)}</div>
+  <div class="actions"><button class="btn small" onclick="previewWork(${w.id})">预览</button><button class="btn small secondary" onclick="exportWork(${w.id})">导出 Markdown</button></div></div>`).join(''):'<div class="empty">还没有作品。去创作台生成一篇吧。</div>';}catch(e){toast(e.message)}}
+async function previewWork(id){try{const w=await api('/api/work?id='+id);$('work-preview').textContent=w.content}catch(e){toast(e.message)}}
+async function exportWork(id){try{const r=await api('/api/export',{work_id:id});toast('已导出：'+r.path)}catch(e){toast(e.message)}}
+loadStatus();loadBooks();
+</script>
+</body>
+</html>

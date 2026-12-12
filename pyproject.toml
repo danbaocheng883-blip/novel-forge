@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-forge"
+version = "0.1.0"
+description = "离线小说阅读学习与创作工作台：本地阅读小说、积累素材、生成大纲与正文"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+novel-forge = "novel_forge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
