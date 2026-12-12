@@ -57,6 +57,63 @@
   .dz-icon{font-size:28px;line-height:1.2}
   .dz-main{font-size:13px;font-weight:600;color:var(--accent);margin-top:6px}
   .dz-sub{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6}
+  /* ---- 创作工作台 ---- */
+  .studio-shell{display:grid;grid-template-columns:168px 1fr;gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);min-height:640px}
+  @media(max-width:860px){.studio-shell{grid-template-columns:1fr}.studio-nav{flex-direction:row;overflow:auto}}
+  .studio-nav{background:#163a3a;color:#b9d3cb;padding:18px 10px;display:flex;flex-direction:column;gap:3px}
+  .sn-brand{font-size:13px;font-weight:700;color:#fff;letter-spacing:2px;padding:0 10px 4px}
+  .sn-brand small{display:block;font-size:9px;font-weight:400;letter-spacing:1.5px;color:#8fb6aa;margin-top:2px}
+  .sn-cover{height:88px;margin:10px 12px 16px;border-radius:9px;background:linear-gradient(160deg,#e8d6b8,#b98b62);display:flex;align-items:center;justify-content:center;color:#5b3b26;font-size:13px;font-weight:700;text-align:center;padding:8px;line-height:1.5}
+  .sn-item{text-align:left;border:0;background:transparent;color:#b9d3cb;padding:8px 11px;border-radius:8px;font-size:12.5px;cursor:pointer;margin:0;width:100%}
+  .sn-item:hover{background:#24504e;color:#fff}
+  .sn-item.on{background:#2c615c;color:#fff;font-weight:600}
+  .studio-main{padding:20px 22px 28px;min-width:0}
+  .sh-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .sh-head h1{font-size:24px;margin:0;color:var(--ink)}
+  .sh-head .sub{margin-top:4px}
+  .sh-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .sh-tags span{background:#f2ece2;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:11px;color:#6d5949}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  @media(max-width:900px){.stat-grid{grid-template-columns:repeat(2,1fr)}}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px}
+  .stat .lbl{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+  .stat .num{font-size:24px;font-weight:700;color:var(--ink);margin-top:6px;line-height:1.2}
+  .stat .sub2{font-size:11px;color:var(--muted);margin-top:3px}
+  .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:980px){.panels{grid-template-columns:1fr}}
+  .pane{background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px}
+  .pane h3{font-size:13.5px;margin:0 0 12px;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+  .pane h3 button{font-size:11px}
+  .pane.wide{grid-column:1/-1}
+  .ring{width:74px;height:74px;border-radius:50%;background:conic-gradient(var(--accent2) var(--p), #eee6da 0);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ring i{width:58px;height:58px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:15px;color:var(--accent)}
+  .ov-row{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .ov-metrics{display:flex;gap:22px;flex-wrap:wrap;flex:1}
+  .ov-metrics div span{display:block;font-size:11px;color:var(--muted)}
+  .ov-metrics div b{font-size:15px}
+  .pcards{display:flex;flex-wrap:wrap;gap:8px}
+  .pcard{border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:104px;font-size:12px;background:#fdfaf6}
+  .pcard:nth-child(6n+1){background:#fdf1ec}.pcard:nth-child(6n+2){background:#eef4fa}
+  .pcard:nth-child(6n+3){background:#f5f0fa}.pcard:nth-child(6n+4){background:#fdf6e8}
+  .pcard:nth-child(6n+5){background:#eef7f1}.pcard:nth-child(6n+6){background:#f4f0ea}
+  .pcard b{font-size:12.5px;display:block}.pcard small{color:var(--muted);font-size:10.5px;display:block;margin-top:2px}
+  table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+  table.tbl th{text-align:left;color:var(--muted);font-weight:500;font-size:11px;padding:6px 8px;border-bottom:1px solid var(--line)}
+  table.tbl td{padding:8px;border-bottom:1px solid #f1ece3;vertical-align:middle}
+  .pill{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;background:#eee7dc;color:#6d5949}
+  .pill.ok{background:#e5f1e8;color:#3f7352}.pill.doing{background:#fbeedb;color:#a1702f}
+  .mini-form{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .mini-form input,.mini-form select{width:auto;flex:1;min-width:88px;padding:6px 8px;font-size:12px}
+  .mini-form .btn{margin:0;padding:6px 10px;font-size:12px}
+  .del-x{border:0;background:transparent;color:#b5736a;cursor:pointer;font-size:12px;padding:2px 4px}
+  .bar{height:7px;border-radius:99px;background:#eee6da;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--accent2);transition:.3s}
+  .auto-box{background:#fffaf3;border:1px solid #e6d3ba;border-radius:13px;padding:15px;margin-bottom:16px}
+  .auto-box h2{font-size:15px;color:var(--accent);margin:0 0 10px}
+  .auto-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  @media(max-width:900px){.auto-grid{grid-template-columns:1fr 1fr}}
+  .auto-grid label{margin:0;font-size:11px}
+  .auto-grid input{margin-top:3px;padding:7px 9px;font-size:12px}
 </style>
 </head>
 <body>
@@ -67,14 +124,57 @@
 </header>
 
 <nav>
-  <button class="tab on" data-page="books">书库</button>
+  <button class="tab on" data-page="studio">工作台</button>
+  <button class="tab" data-page="books">书库</button>
   <button class="tab" data-page="materials">素材库</button>
   <button class="tab" data-page="create">创作台</button>
   <button class="tab" data-page="works">作品</button>
 </nav>
 
 <main>
-  <section class="page on" id="page-books">
+  <section class="page on" id="page-studio">
+    <div class="studio-shell">
+      <aside class="studio-nav">
+        <div class="sn-brand">小说工坊<small>FICTION STUDIO</small></div>
+        <div class="sn-cover" id="sn-cover">未建立作品</div>
+        <button class="sn-item on" data-sp="overview">◆　书籍总览</button>
+        <button class="sn-item" data-sp="characters">◇　人物谱系</button>
+        <button class="sn-item" data-sp="foreshadows">◇　伏笔簿</button>
+        <button class="sn-item" data-sp="checklist">◇　修订校勘</button>
+        <button class="sn-item" data-sp="schedule">◇　连载章程</button>
+        <button class="sn-item" data-sp="chapters">◇　章节编年</button>
+        <button class="sn-item" data-sp="timeline">◇　世界设定</button>
+      </aside>
+      <div class="studio-main">
+        <div class="sh-head">
+          <div>
+            <h1 id="sh-title">还没有作品</h1>
+            <div class="sub" id="sh-sub">先在书库导入文件学习，或在下方新建一个创作项目</div>
+            <div class="sh-tags" id="sh-tags"></div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn small secondary" id="sh-new">＋ 新建项目</button>
+            <button class="btn small secondary" id="sh-populate">从素材填充档案</button>
+          </div>
+        </div>
+        <div id="sh-newbox" style="display:none;background:#fffaf3;border:1px dashed #d9c9b5;border-radius:12px;padding:12px;margin-top:12px">
+          <div class="auto-grid">
+            <div><label>作品名</label><input id="np-title" placeholder="灯火照归途"></div>
+            <div><label>副标题 / 一句话</label><input id="np-sub" placeholder="一盏灯火，照亮归家的路"></div>
+            <div><label>题材</label><input id="np-genre" placeholder="近代·里弄·温情"></div>
+            <div><label>卷数</label><input id="np-volumes" type="number" value="1"></div>
+            <div><label>规划章节数</label><input id="np-planned" type="number" value="12"></div>
+            <div><label>素材来源书 ID</label><input id="np-book" type="number" placeholder="留空=全部"></div>
+          </div>
+          <button class="btn small" id="np-create" style="margin-top:10px">创建项目</button>
+        </div>
+        <div id="sh-progress" style="display:none"></div>
+        <div id="studio-panel" style="margin-top:4px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" id="page-books">
     <div class="grid">
       <div class="card">
         <h2>给它文件，它自己读</h2>
@@ -140,6 +240,24 @@
   </section>
 
   <section class="page" id="page-create">
+    <div class="auto-box">
+      <h2>🤖 自动写全书（给个想法，它自己拆章、逐章接续写完）</h2>
+      <div class="auto-grid">
+        <div><label>作品名</label><input id="aw-title" placeholder="灯火照归途"></div>
+        <div><label>一句话想法</label><input id="aw-idea" placeholder="旧城灯会前，归乡青年揭开一桩旧事"></div>
+        <div><label>题材 / 风格</label><input id="aw-genre" placeholder="近代·温情"></div>
+        <div><label>章节数（建议先 3 章试跑）</label><input id="aw-chapters" type="number" value="3" min="1" max="60"></div>
+        <div><label>每章字数</label><input id="aw-words" type="number" value="600" min="200" max="3000"></div>
+        <div><label>素材来源书 ID（留空=全部）</label><input id="aw-book" type="number" placeholder="全部"></div>
+        <div style="grid-column:1/-1"><label>补充要求（文风、口吻等）</label><input id="aw-extra" placeholder="对话推动、细节克制"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px">
+        <button class="btn small" id="aw-start">开始自动写作</button>
+        <button class="btn small secondary" id="aw-stop">停止</button>
+        <span id="aw-msg" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="bar" id="aw-bar" style="display:none"><i style="width:0%"></i></div>
+    </div>
     <div class="grid">
       <div class="card">
         <h2>生成大纲</h2>
@@ -200,7 +318,7 @@ function busy(on,msg){document.querySelectorAll('button').forEach(b=>{if(on&&b.i
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));
   document.querySelectorAll('.page').forEach(x=>x.classList.toggle('on',x.id==='page-'+t.dataset.page));
-  const p=t.dataset.page; if(p==='books')loadBooks(); if(p==='materials')loadMaterials(); if(p==='works')loadWorks();
+  const p=t.dataset.page; if(p==='studio')loadStudio(); if(p==='books')loadBooks(); if(p==='materials')loadMaterials(); if(p==='works')loadWorks();
 });
 async function loadStatus(){try{const s=await api('/api/status');$('status').innerHTML=`
   <span class="chip"><i class="dot ${s.model_ready?'ok':''}"></i>本地模型 <b>${s.model_ready?'就绪':'未就绪'}</b></span>
@@ -353,7 +471,161 @@ async function loadWorks(){try{const ws=await api('/api/works');$('work-list').i
   <div class="actions"><button class="btn small" onclick="previewWork(${w.id})">预览</button><button class="btn small secondary" onclick="exportWork(${w.id})">导出 Markdown</button></div></div>`).join(''):'<div class="empty">还没有作品。去创作台生成一篇吧。</div>';}catch(e){toast(e.message)}}
 async function previewWork(id){try{const w=await api('/api/work?id='+id);$('work-preview').textContent=w.content}catch(e){toast(e.message)}}
 async function exportWork(id){try{const r=await api('/api/export',{work_id:id});toast('已导出：'+r.path)}catch(e){toast(e.message)}}
-loadStatus();loadBooks();
+// ================= 创作工作台 =================
+let STUDIO=null, studioPanel='overview', autoTimer=null;
+const NUMF=new Set(['project_id','no','words','work_id','planted','planned_recover','volumes','planned_chapters','target_words','views','reads','subs','rating','book_id','id']);
+function castNums(d){const o={};for(const k in d){const v=d[k];o[k]=(NUMF.has(k)&&v!==''&&v!=null)?Number(v):v;}return o;}
+document.querySelectorAll('.sn-item').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.sn-item').forEach(x=>x.classList.toggle('on',x===b));
+  studioPanel=b.dataset.sp;renderStudio();
+});
+async function loadStudio(){try{STUDIO=await api('/api/studio/overview');renderStudio();}catch(e){toast(e.message)}}
+const statCard=(icon,lbl,num,sub)=>`<div class="stat"><div class="lbl">${icon} ${lbl}</div><div class="num">${num}</div><div class="sub2">${sub}</div></div>`;
+const paneHead=(t,extra='')=>`<h3>${t}${extra}</h3>`;
+function pcards(list,editable){
+  if(!list.length)return '<div class="hint">暂无，点右上「从素材填充档案」或在人物谱系里手动添加</div>';
+  return '<div class="pcards">'+list.map(c=>`<div class="pcard"><b>${esc(c.name)}${editable?` <button class="del-x" data-act="del" data-table="characters" data-id="${c.id}">×</button>`:''}</b><small>${esc(c.role||'')}</small><small>${esc(c.relation||'')}</small></div>`).join('')+'</div>';
+}
+function foresTable(list,editable){
+  if(!list.length)return '<div class="hint">暂无伏笔</div>';
+  return '<table class="tbl"><tr><th>伏笔</th><th>埋于</th><th>计划回收</th><th>状态</th>'+(editable?'<th></th>':'')+'</tr>'+
+    list.map(f=>`<tr><td>${esc(f.content)}</td><td>第${f.planted||'-'}章</td><td>第${f.planned_recover||'-'}章</td><td>${editable?`<button class="del-x" data-act="cycle" data-table="foreshadows" data-id="${f.id}" data-status="${esc(f.status)}" style="color:var(--accent)">${esc(f.status)}</button>`:`<span class="pill ${f.status==='已回收'?'ok':'doing'}">${esc(f.status)}</span>`}</td>${editable?`<td><button class="del-x" data-act="del" data-table="foreshadows" data-id="${f.id}">×</button></td>`:''}</tr>`).join('')+'</table>';
+}
+function scheduleBox(s){
+  if(!s)return '<div class="hint">暂无排期</div>';
+  return `<div style="font-size:12px;line-height:1.9">发布计划：${esc(s.publish_date)}<br>${esc(s.chapter_title)} · 目标 ${s.target_words} 字</div>
+  <div class="ov-metrics" style="margin-top:10px"><div><span>浏览</span><b>${s.views}</b></div><div><span>追读</span><b>${s.reads}</b></div><div><span>订阅</span><b>${s.subs}</b></div><div><span>评分</span><b>${s.rating}</b></div></div>`;
+}
+function checkList(list,editable){
+  const done=list.filter(c=>c.status==='已完成').length;
+  const rows=list.length?list.map(c=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #f1ece3;font-size:12px">
+    <span>${editable?`<button class="del-x" data-act="cycle" data-table="checklist" data-id="${c.id}" data-status="${esc(c.status)}" style="color:var(--accent)">${esc(c.status)}</button>`:`<span class="pill ${c.status==='已完成'?'ok':c.status==='进行中'?'doing':''}">${esc(c.status)}</span>`} ${esc(c.content)}${editable?` <button class="del-x" data-act="del" data-table="checklist" data-id="${c.id}">×</button>`:''}</span><small style="color:var(--muted)">${esc(c.scope)}</small></div>`).join(''):'<div class="hint">暂无待办</div>';
+  return `<div class="hint">${done}/${list.length} · ${Math.round(100*done/Math.max(1,list.length))}%</div>`+rows;
+}
+function timelineList(list,editable){
+  return (list.length?list.map(t=>`<div style="display:flex;gap:10px;font-size:12px;padding:5px 0;border-bottom:1px solid #f5f0e8"><b style="color:var(--accent);min-width:56px">${esc(t.label)}</b><span style="flex:1">${esc(t.event)}</span>${editable?`<button class="del-x" data-act="del" data-table="timeline" data-id="${t.id}">×</button>`:''}</div>`).join(''):'<div class="hint">暂无年表</div>');
+}
+function paneOverview(o){
+  const s=o.stats;
+  return `<div class="stat-grid">
+    ${statCard('▤','已起草',s['已起草']+'章','约 '+o.total_words+' 字')}
+    ${statCard('✎','已修订',s['已修订']+'章','修订中 '+(s['已起草']-s['已修订'])+' 章')}
+    ${statCard('✓','已定稿',s['已定稿']+'章','尚于修订')}
+    ${statCard('◈','伏笔待回收',s['伏笔待回收']+'条','已推进 '+s['伏笔已推进']+' 条')}
+  </div>
+  <div class="panels">
+    <div class="pane">${paneHead('创作总览','<span style="font-size:11px;color:var(--muted)">按章节统计</span>')}
+      <div class="ov-row"><div class="ring" style="--p:${o.progress}%"><i>${o.progress}%</i></div>
+        <div class="ov-metrics"><div><span>总规划</span><b>${o.volumes}卷·${o.planned}章</b></div><div><span>已写字数</span><b>${o.total_words}</b></div><div><span>平均每章</span><b>${o.avg_words}</b></div><div><span>预计完稿</span><b>${esc(o.eta)}</b></div></div>
+      </div></div>
+    <div class="pane">${paneHead('人物谱系')}${pcards(o.characters)}</div>
+    <div class="pane">${paneHead('伏笔簿 · 待回收')}${foresTable(o.foreshadows.filter(f=>f.status!=='已回收'))}</div>
+    <div class="pane">${paneHead('连载 · 下期排期')}${scheduleBox(o.schedule)}</div>
+    <div class="pane">${paneHead('修订校勘 · 待办')}${checkList(o.checklist)}</div>
+    <div class="pane">${paneHead('世界年表')}${timelineList(o.timeline)}</div>
+  </div>`;
+}
+function paneCharacters(o){return `<div class="pane">${paneHead('人物谱系 · 人物档案')}${pcards(o.characters,true)}
+  <div class="mini-form" data-form="characters"><input data-field="name" placeholder="姓名"><input data-field="role" placeholder="身份"><input data-field="relation" placeholder="关系"><input data-field="note" placeholder="备注"><button class="btn" data-act="add" data-table="characters">添加</button></div></div>`;}
+function paneForeshadows(o){return `<div class="pane wide">${paneHead('伏笔簿 · 管理伏笔')}${foresTable(o.foreshadows,true)}
+  <div class="mini-form" data-form="foreshadows"><input data-field="content" placeholder="伏笔内容"><input data-field="planted" type="number" placeholder="埋于第几章"><input data-field="planned_recover" type="number" placeholder="回收章"><button class="btn" data-act="add" data-table="foreshadows">添加</button></div></div>`;}
+function paneChecklist(o){return `<div class="pane wide">${paneHead('修订校勘 · 待办清单')}${checkList(o.checklist,true)}
+  <div class="mini-form" data-form="checklist"><input data-field="content" placeholder="待办事项"><input data-field="scope" placeholder="范围（全书/第20-28章）"><button class="btn" data-act="add" data-table="checklist">添加</button></div></div>`;}
+function paneSchedule(o){const s=o.schedule;if(!s)return '<div class="pane">暂无排期</div>';
+  return `<div class="pane wide">${paneHead('连载章程 · 设置排期')}
+    <div class="mini-form" id="sched-form" data-form="schedule">
+      <input data-field="publish_date" value="${esc(s.publish_date)}" placeholder="发布计划 YYYY-MM-DD">
+      <input data-field="chapter_title" value="${esc(s.chapter_title)}" placeholder="章节标题">
+      <input data-field="target_words" type="number" value="${s.target_words}" placeholder="目标字数">
+      <input data-field="views" type="number" value="${s.views}" placeholder="浏览"><input data-field="reads" type="number" value="${s.reads}" placeholder="追读">
+      <input data-field="subs" type="number" value="${s.subs}" placeholder="订阅"><input data-field="rating" type="number" step="0.1" value="${s.rating}" placeholder="评分">
+      <button class="btn" data-act="save-schedule" data-id="${s.id}">保存排期</button>
+    </div><div style="margin-top:14px">${scheduleBox(s)}</div></div>`;}
+function paneChapters(o){
+  const rows=o.chapters.length?o.chapters.map(c=>`<tr><td>第${c.no}章</td><td>${esc(c.title)}</td><td>${esc(c.goal||'')}</td>
+    <td><button class="del-x" data-act="cycle" data-table="chapters" data-id="${c.id}" data-status="${esc(c.status)}" style="color:var(--accent)">${esc(c.status)}</button></td><td>${c.words}</td>
+    <td>${c.work_id?`<button class="btn small secondary" data-act="preview" data-id="${c.work_id}" style="font-size:11px;padding:3px 8px">预览</button>`:''}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--muted)">还没有章节，用「自动写全书」或生成大纲后自动拆章</td></tr>';
+  return `<div class="pane wide">${paneHead('章节编年')}<table class="tbl"><tr><th>章</th><th>标题</th><th>本章目标</th><th>状态</th><th>字数</th><th></th></tr>${rows}</table></div>`;
+}
+function paneTimeline(o){return `<div class="pane wide">${paneHead('世界设定 · 编辑年表')}${timelineList(o.timeline,true)}
+  <div class="mini-form" data-form="timeline"><input data-field="label" placeholder="时间标签（1152 / 元年）"><input data-field="event" placeholder="事件"><button class="btn" data-act="add" data-table="timeline">添加</button></div></div>`;}
+const PANES={overview:paneOverview,characters:paneCharacters,foreshadows:paneForeshadows,checklist:paneChecklist,schedule:paneSchedule,chapters:paneChapters,timeline:paneTimeline};
+function renderStudio(){
+  if(!STUDIO)return;
+  if(!STUDIO.has_project){
+    $('sn-cover').textContent='未建立作品';$('sh-title').textContent='还没有作品';
+    $('sh-sub').textContent='先在「书库」导入文件自动学习，或点右上「＋ 新建项目」';
+    $('sh-tags').innerHTML='';
+    $('studio-panel').innerHTML='<div class="empty" style="margin-top:24px">工作台还没有项目。<br>新建一个项目后，人物谱系 / 伏笔簿 / 章节编年 / 世界年表都会在这里真实记录。</div>';
+    return;
+  }
+  const o=STUDIO,s=o.stats,p=o.project;
+  $('sn-cover').textContent=p.title;$('sh-title').textContent=p.title;
+  $('sh-sub').textContent=p.subtitle||p.idea||'一部正在生长的作品';
+  $('sh-tags').innerHTML=[`${o.volumes}卷·${o.planned}章规划`,p.genre||'题材待定',p.status+`·已起${s['已起草']}章`,new Date().toLocaleDateString('zh-CN')].map(t=>`<span>${esc(t)}</span>`).join('');
+  $('studio-panel').innerHTML=PANES[studioPanel](o);
+}
+$('studio-panel').onclick=async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,table=b.dataset.table,id=Number(b.dataset.id);
+  try{
+    if(act==='del')await api('/api/studio/save',{table,action:'delete',id});
+    else if(act==='cycle'){
+      const seq=table==='foreshadows'?['待回收','已推进','已回收']:table==='checklist'?['未开始','进行中','已完成']:['未开始','已起草','已修订','已定稿'];
+      const next=seq[(seq.indexOf(b.dataset.status)+1)%seq.length];
+      await api('/api/studio/save',{table,action:'update',id,data:{status:next}});
+    }
+    else if(act==='add'){
+      const form=b.closest('.mini-form'),data={project_id:STUDIO.project.id};
+      form.querySelectorAll('[data-field]').forEach(i=>data[i.dataset.field]=i.value);
+      await api('/api/studio/save',{table,action:'add',data:castNums(data)});
+    }
+    else if(act==='save-schedule'){
+      const form=$('sched-form'),data={};
+      form.querySelectorAll('[data-field]').forEach(i=>data[i.dataset.field]=i.value);
+      await api('/api/studio/save',{table:'schedule',action:'update',id,data:castNums(data)});
+    }
+    else if(act==='preview'){document.querySelector('.tab[data-page="works"]').click();previewWork(id);return;}
+    await loadStudio();
+  }catch(err){toast(err.message)}
+};
+$('sh-new').onclick=()=>{$('sh-newbox').style.display=$('sh-newbox').style.display==='none'?'block':'none';};
+$('np-create').onclick=async()=>{try{
+  await api('/api/studio/project',{title:$('np-title').value||'未命名作品',subtitle:$('np-sub').value,genre:$('np-genre').value,
+    volumes:Number($('np-volumes').value||1),planned_chapters:Number($('np-planned').value||12),
+    book_id:$('np-book').value?Number($('np-book').value):null});
+  $('sh-newbox').style.display='none';toast('项目已创建');await loadStudio();
+}catch(e){toast(e.message)}};
+$('sh-populate').onclick=async()=>{if(!STUDIO||!STUDIO.has_project){toast('请先新建项目');return;}
+  try{const r=await api('/api/studio/populate',{project_id:STUDIO.project.id,book_id:STUDIO.project.book_id,planned:STUDIO.planned});
+    toast(`已从素材填充：人物 ${r.counts['人物']}、伏笔 ${r.counts['伏笔']}、年表 ${r.counts['年表']}`);await loadStudio();
+  }catch(e){toast(e.message)}};
+
+// ---- 自动写全书 ----
+$('aw-start').onclick=async()=>{try{
+  await api('/api/autowrite/start',{title:$('aw-title').value,idea:$('aw-idea').value,genre:$('aw-genre').value,
+    chapters:Number($('aw-chapters').value||3),words:Number($('aw-words').value||600),
+    book_id:$('aw-book').value?Number($('aw-book').value):null,extra:$('aw-extra').value,
+    project_id:STUDIO&&STUDIO.has_project?STUDIO.project.id:null});
+  toast('已开始自动写作，工作台可看进度');startPoll();
+}catch(e){toast(e.message)}};
+$('aw-stop').onclick=async()=>{try{await api('/api/autowrite/stop',{});toast('已请求停止');}catch(e){toast(e.message)}};
+function startPoll(){if(autoTimer)return;autoTimer=setInterval(pollAuto,2500);pollAuto();}
+async function pollAuto(){try{const s=await api('/api/autowrite/status');renderAuto(s);
+  if(!s.running&&autoTimer){clearInterval(autoTimer);autoTimer=null;if(s.work_id)await loadStudio();}
+}catch(e){}}
+function renderAuto(s){
+  const pct=s.total?Math.round(100*s.done/s.total):0;
+  const msg=`${s.phase}${s.message?' · '+s.message:''}（${s.done}/${s.total} 章，${s.words} 字）`;
+  $('aw-msg').textContent=msg+(s.error?' · 错误:'+s.error:'')+(s.export?' · 已导出':'');
+  const bar=$('aw-bar');bar.style.display=(s.running||s.done||s.phase==='完成')?'block':'none';
+  bar.firstElementChild.style.width=pct+'%';
+  const sp=$('sh-progress');
+  if(s.running||s.phase==='完成'){sp.style.display='block';sp.innerHTML=`<div class="hint" style="font-size:12px">🤖 ${esc(msg)}</div><div class="bar"><i style="width:${pct}%"></i></div>`;}
+  else sp.style.display='none';
+}
+
+loadStatus();loadBooks();loadStudio();pollAuto();
 </script>
 </body>
 </html>

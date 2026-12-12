@@ -8,12 +8,14 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from . import autowrite
 from .config import Config
 from .llm import LocalLLM
 from .mining import NovelMiner
 from .reader import read_text
 from .retrieval import format_materials, retrieve_materials
 from .store import Store
+from .studio import Studio
 
 _STATIC = Path(__file__).parent / "static"
 _ENGINE: NovelMiner | None = None
@@ -97,6 +99,15 @@ class Handler(BaseHTTPRequestHandler):
                 work_id = int(query.get("id", ["0"])[0])
                 work = engine().store.get_work(work_id)
                 self._json(work if work else {"error": "作品不存在"}, 200 if work else 404)
+            elif path == "/api/studio/overview":
+                pid = int(query["project_id"][0]) if query.get("project_id") else None
+                self._json(Studio(engine().store).overview(pid))
+            elif path == "/api/studio/list":
+                table = (query.get("table") or ["chapters"])[0]
+                pid = int(query["project_id"][0]) if query.get("project_id") else None
+                self._json(Studio(engine().store).list(table, pid))
+            elif path == "/api/autowrite/status":
+                self._json(autowrite.status())
             else:
                 self._json({"error": "未找到接口"}, 404)
         except Exception as exc:
@@ -212,6 +223,56 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/export":
                 p = e.store.export_work(int(body["work_id"]))
                 self._json({"path": str(p)})
+
+            elif path == "/api/studio/project":
+                s = Studio(e.store)
+                pid = body.get("id")
+                if pid:
+                    s.update("projects", int(pid), body)
+                    out = s.get_project(int(pid))
+                else:
+                    new_id = s.ensure_project(
+                        str(body.get("title") or "未命名作品"),
+                        subtitle=str(body.get("subtitle") or ""),
+                        idea=str(body.get("idea") or ""),
+                        genre=str(body.get("genre") or ""),
+                        volumes=int(body.get("volumes") or 1),
+                        planned_chapters=int(body.get("planned_chapters") or 12),
+                        book_id=body.get("book_id"),
+                    )
+                    out = s.get_project(new_id)
+                self._json(out or {"error": "项目不存在"})
+
+            elif path == "/api/studio/save":
+                # 通用增删改：{table, action: add|update|delete, id, data:{...}}
+                s = Studio(e.store)
+                table = str(body.get("table") or "")
+                action = str(body.get("action") or "add")
+                data = dict(body.get("data") or {})
+                if action == "add":
+                    self._json({"id": s.add(table, data)})
+                elif action == "update":
+                    s.update(table, int(body["id"]), data)
+                    self._json({"ok": True})
+                elif action == "delete":
+                    s.delete(table, int(body["id"]))
+                    self._json({"ok": True})
+                else:
+                    raise ValueError("action 只能是 add / update / delete")
+
+            elif path == "/api/studio/populate":
+                s = Studio(e.store)
+                counts = s.populate_from_materials(
+                    int(body["project_id"]), body.get("book_id"),
+                    planned=int(body.get("planned") or 12),
+                )
+                self._json({"counts": counts})
+
+            elif path == "/api/autowrite/start":
+                self._json(autowrite.start(body))
+
+            elif path == "/api/autowrite/stop":
+                self._json({"stopped": autowrite.stop(), "status": autowrite.status()})
 
             else:
                 self._json({"error": "未找到接口"}, 404)

@@ -95,5 +95,78 @@ class CoreTests(unittest.TestCase):
         self.assertIn("过拟合", items2[0]["content"])
 
 
+class StudioTests(unittest.TestCase):
+    def test_parse_outline_chapters(self):
+        from novel_forge.studio import parse_outline_chapters
+
+        outline = """## 分章大纲
+第1章 雨夜来客：沈砚收到一封来自未来的信
+- 第2章 旧怀表：他发现怀表停在三十年后
+第3章 钟楼倒转：指针开始逆行"""
+        cs = parse_outline_chapters(outline)
+        self.assertEqual([c["no"] for c in cs], [1, 2, 3])
+        self.assertEqual(cs[0]["title"], "雨夜来客")
+        self.assertIn("未来的信", cs[0]["goal"])
+
+    def test_studio_crud_and_overview(self):
+        from novel_forge.studio import Studio
+
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Config(data_dir=Path(d))
+            store = Store(cfg)
+            s = Studio(store)
+            pid = s.ensure_project("灯火照归途", genre="近代·温情", planned_chapters=6)
+            s.add("characters", {"project_id": pid, "name": "沈知夏", "role": "茶室掌柜", "relation": "闻婉仪养女"})
+            s.add("foreshadows", {"project_id": pid, "content": "旧灯笼的来历", "planted": 2, "planned_recover": 5})
+            s.add("timeline", {"project_id": pid, "label": "1152", "event": "旧城灯会筹备"})
+            cid = s.add("chapters", {"project_id": pid, "no": 1, "title": "雨夜", "status": "已起草", "words": 1200})
+            s.update("chapters", cid, {"status": "已定稿"})
+            o = s.overview(pid)
+            self.assertTrue(o["has_project"])
+            self.assertEqual(o["stats"]["已起草"], 1)
+            self.assertEqual(o["stats"]["已定稿"], 1)
+            self.assertEqual(o["total_words"], 1200)
+            self.assertEqual(o["stats"]["伏笔待回收"], 1)
+            self.assertEqual(len(o["characters"]), 1)
+            self.assertEqual(o["progress"], 17)
+            s.delete("characters", o["characters"][0]["id"])
+            self.assertEqual(len(s.list("characters", pid)), 0)
+            with self.assertRaises(ValueError):
+                s.add("not_a_table", {"x": 1})
+
+    def test_populate_from_materials(self):
+        from novel_forge.studio import Studio
+
+        with tempfile.TemporaryDirectory() as d:
+            cfg = Config(data_dir=Path(d))
+            store = Store(cfg)
+            bid = store.import_book("样书", "正文")
+            store.add_material("人物", "沈砚是钟表匠，在等一封未来的信", book_id=bid, tags=["沈砚"])
+            store.add_material("悬念", "钟楼的指针为何倒转", book_id=bid)
+            store.add_material("悬念", "那封信究竟是谁寄出的", book_id=bid)
+            store.add_material("悬念", "怀表停在三十年后的原因", book_id=bid)
+            store.add_material("人物", "李天行是逍遥老祖，暗中主持灵鹫宫", book_id=bid)
+            store.add_material("情节", "雨夜里女人推门进店", book_id=bid)
+            s = Studio(store)
+            pid = s.ensure_project("钟表店", planned_chapters=12, book_id=bid)
+            counts = s.populate_from_materials(pid, bid, planned=12)
+            self.assertEqual(counts["人物"], 2)
+            self.assertEqual(counts["伏笔"], 3)
+            self.assertEqual(counts["年表"], 1)
+            fores = s.list("foreshadows", pid)
+            self.assertTrue(all(f["status"] == "待回收" for f in fores))
+            self.assertTrue(all(f["planned_recover"] > f["planted"] for f in fores))
+            self.assertGreater(len({f["planted"] for f in fores}), 1)  # 不挤在同一章
+            names = [c["name"] for c in s.list("characters", pid)]
+            self.assertIn("李天行", names)  # 名字不吞掉后面的句子
+
+    def test_autowrite_status_idle(self):
+        from novel_forge import autowrite
+
+        st = autowrite.status()
+        self.assertIn("running", st)
+        self.assertIn("phase", st)
+
+
 if __name__ == "__main__":
     unittest.main()
