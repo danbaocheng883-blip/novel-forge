@@ -10,10 +10,11 @@ from .prompts import (
     EXTRACT_TEMPLATE,
     KINDS,
     OUTLINE_TEMPLATE,
+    OVERVIEW_TEMPLATE,
     STYLE_TEMPLATE,
     SUMMARY_TEMPLATE,
 )
-from .reader import chunk_text, style_fingerprint
+from .reader import chunk_text, detect_text_type, style_fingerprint
 from .store import Store
 
 
@@ -38,6 +39,8 @@ def parse_material_lines(text: str) -> list[dict[str, object]]:
         tag_source = ""
 
         # 模型常见输出：人物<内容><标签1,标签2>
+        # 模型常把提示词里的 <TAB> 当字面文本输出，先归一化成真制表符
+        line = re.sub(r"\s*<TAB>\s*", "\t", line, flags=re.I)
         m = re.match(rf"^({_KIND_RE})\s*<([^<>]+)>\s*<?([^<>]*)>?$", line)
         if m:
             kind, content, tag_source = m.group(1), m.group(2), m.group(3)
@@ -64,7 +67,7 @@ def parse_material_lines(text: str) -> list[dict[str, object]]:
 
 
 def heuristic_materials(text: str, limit: int = 8) -> list[dict[str, object]]:
-    """无模型或模型输出失败时的本地保底提取。"""
+    """无模型或模型输出失败时的本地保底提取（同时覆盖叙事与论说/说明文本）。"""
     sentences = [s.strip() for s in re.split(r"(?<=[。！？!?])", text) if s.strip()]
     quotes = re.findall(r"[\"“]([^\"”]{4,80})[\"”]", text)
     results: list[dict[str, object]] = []
@@ -85,6 +88,16 @@ def heuristic_materials(text: str, limit: int = 8) -> list[dict[str, object]]:
             kind = "悬念"
         elif re.search(r"规则|法则|力量|系统|组织|家族|时代|传说", s):
             kind = "设定"
+        elif re.search(r"认为|观点|主张|其实|本质上|关键在于|核心是|重要的是|意味着", s):
+            kind = "观点"
+        elif re.search(r"是指|称为|所谓|定义|概念|指的是|也就是", s):
+            kind = "概念"
+        elif re.search(r"方法|步骤|首先|然后|接着|最后|通过|借助|策略|技巧", s):
+            kind = "方法"
+        elif re.search(r"例如|比如|案例|举个例子|有一次|研究表明|实验显示|数据显示", s):
+            kind = "案例"
+        elif re.search(r"\d+%|％|\d+年|\d+倍|\d+万|\d+亿|数据显示|统计", s):
+            kind = "数据"
         else:
             continue
         results.append({"kind": kind, "content": s[:80], "tags": ["本地提取"]})
@@ -112,28 +125,37 @@ class NovelMiner:
         book = self.store.get_book(book_id)
         if not book:
             raise ValueError(f"书籍 {book_id} 不存在")
-        chunks = chunk_text(book["content"], self.config.chunk_size, self.config.chunk_overlap)
+        full_text = book["content"]
+        text_type = detect_text_type(full_text)
+        chunks = chunk_text(full_text, self.config.chunk_size, self.config.chunk_overlap)
         if max_chunks:
             chunks = chunks[:max_chunks]
         total = len(chunks)
         added = 0
         used_backend = "heuristic"
         warnings: list[str] = []
-        fp = style_fingerprint(book["content"])
+        fp = style_fingerprint(full_text)
+        kinds_str = " / ".join(KINDS)
+
+        # 记录文本类型，方便素材库按来源理解
         self.store.add_material(
-            "写法",
-            f"文风测量：平均句长 {fp['avg_sentence_len']} 字；对白片段 {fp['dialogue_count']} 处；"
-            f"高频标点 {fp['punctuation']}",
+            "结构",
+            f"文本类型识别：{text_type}；平均句长 {fp['avg_sentence_len']} 字；对白片段 {fp['dialogue_count']} 处",
             book_id=book_id,
-            tags=["文风", "统计"],
-            source=f"book:{book_id}:style",
+            tags=["文本类型", text_type],
+            source=f"book:{book_id}:type",
         )
         added += 1
 
         for idx, chunk in enumerate(chunks, 1):
             if progress:
-                progress(idx, total, f"正在阅读第 {idx}/{total} 段")
-            result = self._generate(EXTRACT_TEMPLATE.format(text=chunk[: self.config.context_chars]), 900)
+                progress(idx, total, f"正在阅读理解第 {idx}/{total} 段")
+            prompt = EXTRACT_TEMPLATE.format(
+                text_type=text_type,
+                kinds=kinds_str,
+                text=chunk[: self.config.context_chars],
+            )
+            result = self._generate(prompt, 900)
             items = parse_material_lines(result) if result else []
             if not items:
                 items = heuristic_materials(chunk)
@@ -153,13 +175,28 @@ class NovelMiner:
             summary = self._generate(SUMMARY_TEMPLATE.format(text=chunk[:3000]), 260)
             if summary:
                 self.store.add_material(
-                    "情节",
+                    "知识",
                     summary[:200],
                     book_id=book_id,
-                    tags=["摘要", f"第{idx}段"],
+                    tags=["内容概要", f"第{idx}段"],
                     source=f"book:{book_id}:summary:{idx}",
                 )
                 added += 1
+
+        # 全文级学习札记：读懂整篇讲什么、能用在哪、风格如何
+        overview = ""
+        sample = full_text[:6000]
+        raw_overview = self._generate(OVERVIEW_TEMPLATE.format(text=sample), 600)
+        if raw_overview:
+            overview = raw_overview[:1200]
+            self.store.add_material(
+                "知识",
+                overview[:400],
+                book_id=book_id,
+                tags=["学习札记", text_type],
+                source=f"book:{book_id}:overview",
+            )
+            added += 1
         if warnings:
             warnings = warnings[:5] + [f"另有 {len(warnings) - 5} 条同类提示"]
         return {
@@ -167,6 +204,8 @@ class NovelMiner:
             "chunks": total,
             "materials_added": added,
             "backend": used_backend,
+            "text_type": text_type,
+            "overview": overview,
             "style": fp,
             "warnings": warnings,
         }

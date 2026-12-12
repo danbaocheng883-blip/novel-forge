@@ -115,6 +115,33 @@ def chunk_text(text: str, size: int = 9000, overlap: int = 600) -> list[str]:
     return chunks
 
 
+def detect_text_type(text: str) -> str:
+    """离线启发式识别文本类型，用于选择理解策略。不调用模型。"""
+    sample = clean_text(text)[:12000]
+    if not sample:
+        return "通用"
+    total = max(len(sample), 1)
+    # 叙事信号：对话引号、说/道、人称代词、情节动作词
+    dialogue = len(re.findall(r"[\"“][^\"”]{1,80}[\"”]", sample))
+    say = len(re.findall(r"说道|说：|问|答道|喃喃|喊道|心想|他|她", sample))
+    # 论说信号：观点连接词、论证结构
+    argument = len(re.findall(r"首先|其次|最后|总之|综上|因此|然而|但是|观点|认为|证明|表明|可见|一方面|另一方面", sample))
+    # 说明信号：定义、术语、条目、数据
+    explain = len(re.findall(r"是指|称为|定义|所谓|例如|比如|包括|步骤|方法|%|％|年|数据显示|研究表明", sample))
+
+    d = (dialogue * 30 + say * 3) / total * 1000
+    a = argument / total * 1000
+    e = explain / total * 1000
+
+    if d >= a and d >= e and d > 8:
+        return "叙事（小说/故事）"
+    if a >= e and a > 4:
+        return "论说（文章/观点）"
+    if e > 4:
+        return "说明（资料/知识）"
+    return "通用"
+
+
 def style_fingerprint(text: str) -> dict[str, object]:
     sample = clean_text(text)[:20000]
     sentences = [s for s in re.split(r"(?<=[。！？!?])", sample) if s.strip()]
