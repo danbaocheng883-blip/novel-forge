@@ -141,7 +141,12 @@ class Store:
     def delete_work(self, work_id: int) -> None:
         with self.connect() as conn:
             conn.execute("DELETE FROM works WHERE id=?", (work_id,))
-            conn.execute("UPDATE chapters SET work_id=NULL WHERE work_id=?", (work_id,))
+            # chapters 表由 Studio 按需创建，全新库上可能还不存在
+            has_chapters = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='chapters'"
+            ).fetchone()
+            if has_chapters:
+                conn.execute("UPDATE chapters SET work_id=NULL WHERE work_id=?", (work_id,))
 
     def export_work(self, work_id: int) -> Path:
         work = self.get_work(work_id)
